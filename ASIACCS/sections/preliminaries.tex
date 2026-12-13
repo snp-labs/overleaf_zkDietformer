@@ -33,7 +33,7 @@ Linformer~\cite{Linformer} projects keys and values with learned matrices $E, F 
 \]
 The softmax is taken over an $n \times k$ matrix and no pseudoinverse is required.
 
-\paragraph{SOFT.}
+\paragraph{SOFT}
 SOFT~\cite{SOFT} replaces softmax with a Gaussian kernel $G_{ij} = \exp(-\|q_i - q_j\|^2 / 2\sigma^2)$ on the queries (with $\W^K = \W^Q$) and applies the Nystr\"om decomposition to the kernel matrix: landmarks $\widetilde{\Q}$ come from segment averaging of $\Q$ alone, yielding factors $B \in \mathbb{R}^{n \times m}$ and $A \in \mathbb{R}^{m \times m}$ with $\hat S \V = B A^{+} B^{\top} \V$.
 
 \subsection{zk-SNARKs}
@@ -43,7 +43,7 @@ A \textit{zero-knowledge succinct non-interactive argument of knowledge} (zk-SNA
 CP-SNARKs~\cite{Legosnark,Lunar} let a prover demonstrate that values hidden inside a commitment $\cm=\Com(\comwit;o)$ satisfy a relation $\R$. The witness is split as $\wit:=(\uncomwit,\comwit,o)$, where $\comwit$ is committed and $\uncomwit$ is not. The interface mirrors a plain SNARK except that Setup additionally takes a commitment key $\ck$, Prove takes $\cm$ as part of the statement and includes $(\comwit,o)$ in the witness, and Verify checks both the relation and the commitment consistency.
 
 \sss{Commit-Carrying SNARKs (CC-SNARKs)}
-CC-SNARKs~\cite{Legosnark,Vectis} extend CP-SNARKs by generating the commitment \emph{during} proving rather than beforehand. The setup outputs a circuit-dependent commitment key $\ck$ alongside $(\pk,\vk)$. The prover partitions the witness as $\wit:=(\comwit,\uncomwit)$ and outputs both a proof $\pi_\cc$ and a commitment $\tilde{\cm}=\Com.\commit(\ck,\comwit;\tilde{o})$. The verifier checks $\Pi_\cc.\verify(\vk,\ins,\tilde{\cm},\pi_\cc)$. This design moves expensive group exponentiations outside the circuit, which is critical for scaling to large Transformer weight matrices.
+CC-SNARKs~\cite{Legosnark,Vectis} extend CP-SNARKs by generating the commitment \emph{during} proving rather than beforehand. The setup outputs a circuit-dependent commitment key $\ck$ alongside $(\pk,\vk)$. The prover partitions the witness as $\wit:=(\comwit,\uncomwit)$ and outputs both a proof $\pi_\cc$ and a commitment $\tilde{\cm}=\Com.\commit(\ck,\comwit;\tilde{o})$. The verifier checks $\Pi_\cc.\verify(\vk,\ins,\allowbreak\tilde{\cm},\pi_\cc)$. This design moves expensive group exponentiations outside the circuit, which is critical for scaling to large Transformer weight matrices.
 
 \subsection{Freivalds' Algorithm}
 Freivalds' algorithm~\cite{Freivalds,Korec} is a simple yet powerful randomized method for verifying a matrix product without recomputing it.

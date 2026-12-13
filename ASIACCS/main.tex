@@ -16,14 +16,10 @@
 \AtBeginDocument{%
   \providecommand\BibTeX{{Bib\TeX}}}
 
-\setcopyright{none}
-\settopmatter{printacmref=false, printccs=false, printfolios=true}
-\renewcommand\footnotetextcopyrightpermission[1]{}
-%\copyrightyear{2027}
-%\acmYear{2027}
-%\acmDOI{XXXXXXX.XXXXXXX}
-%\acmConference[ASIACCS '27]{The 22nd ACM Asia Conference on Computer and Communications Security}{2027}{Macau, China}
-%\acmISBN{978-1-4503-XXXX-X/2027/06}
+\settopmatter{printacmref=true, printccs=true, printfolios=true}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmConference[ASIA CCS '27]{The 22nd ACM ASIA Conference on Computer and Communications Security}{July 12--16, 2027}{Macau, China}
 
 %% Packages
 \usepackage{xspace}
@@ -62,11 +58,9 @@
 
 \input{macro}
 
-\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
-
 \begin{document}
 
-\title{\name: Verifiable Transformer Inference with Linear-Cost Attention Proofs via Low-Rank Approximation}
+\title[zkDietFormer: Verifiable Low-Rank Attention with Linear-Cost Proofs]{zkDietFormer: Verifiable Low-Rank Attention\texorpdfstring{\\}{ }with Linear-Cost Proofs}
 
 \author{Anonymous}
 \affiliation{%
@@ -76,30 +70,36 @@
 \begin{abstract}
   The widespread deployment of Transformer-based models via Model-as-a-Service platforms raises a fundamental trust problem: users cannot verify that the provider faithfully executed the claimed model on their input. Zero-knowledge SNARKs (zk-SNARKs) can bridge this gap by letting the provider prove correct inference without revealing proprietary model weights, yet existing approaches face an $\mathcal{O}(n^2)$ proving-cost bottleneck rooted in the $n \times n$ matrix products and row-wise softmax of the quadratic self-attention mechanism.
 
-  We propose \name, the first zero-knowledge verification framework designed for low-rank self-attention. By instantiating the low-rank factorization inside the proving circuit, we replace the full $n \times n$ attention computation with a chain of smaller matrix products involving only $m \ll n$ intermediate dimensions, reducing the dominant cost to $\mathcal{O}(n)$. The prover evaluates the factorization outside the circuit and supplies its intermediates as witnesses; Freivalds' randomized checks verify every large matrix product, lookup arguments enforce the nonlinear operations, and a commit-carrying SNARK binds each proof to a single committed model. We instantiate the framework with Nystr\"{o}mformer, Linformer, and SOFT, showing that one protocol structure accommodates different factorization strategies.
+  We propose \name, \rev{to our knowledge, the first} zero-knowledge verification framework designed for low-rank self-attention. By instantiating the low-rank factorization inside the proving circuit, we replace the full $n \times n$ attention computation with a chain of smaller matrix products involving only $m \ll n$ intermediate dimensions, reducing the dominant cost to $\mathcal{O}(n)$. The prover evaluates the factorization outside the circuit and supplies its intermediates as witnesses; Freivalds' randomized checks verify every large matrix product, lookup arguments enforce the nonlinear operations, and a commit-carrying SNARK binds each proof to a single committed model. We instantiate the framework with Nystr\"{o}mformer, Linformer, and SOFT, showing that one protocol structure accommodates different factorization strategies.
 
-  \krev{Experiments on five BERT-scale configurations (hidden dimensions 128--768, depths 2--12) show that \name extends the maximum provable sequence length of the attention sub-circuit by up to $4\times$ over standard attention under the same 128\,GB memory budget, with per-layer prove time growing near-linearly in $n$. All three instantiations---Nystr\"{o}mformer, Linformer, and SOFT---reach the same maximum sequence length ($n{=}1024$) on the Tiny configuration, with comparable or lower per-layer costs than Nystr\"{o}mformer.}
+  \krev{Experiments on \rev{four} BERT-scale configurations (hidden dimensions 128--768, depths 2--12) show that \name extends the maximum provable sequence length of the \rev{attention equation (excluding Q/K/V projections and commitments)} by up to $8\times$ over standard attention under the same 512\,GB memory budget, with per-layer prove time growing near-linearly in $n$. All three instantiations---Nystr\"{o}mformer, Linformer, and SOFT---reach the same maximum sequence length ($n{=}2048$) on the Tiny configuration, \rev{with Linformer achieving the lowest prove time, verification time, and proof size of the three.}}
 \end{abstract}
 
-%\begin{CCSXML}
-%<ccs2012>
-% <concept>
-%  <concept_id>10002978.10002979</concept_id>
-%  <concept_desc>Security and privacy~Cryptography</concept_desc>
-%  <concept_significance>500</concept_significance>
-% </concept>
-% <concept>
-%  <concept_id>10002978.10002979.10002981</concept_id>
-%  <concept_desc>Security and privacy~Public key (asymmetric) techniques</concept_desc>
-%  <concept_significance>300</concept_significance>
-% </concept>
-%</ccs2012>
-%\end{CCSXML}
-%
-%\ccsdesc[500]{Security and privacy~Cryptography}
-%\ccsdesc[300]{Security and privacy~Public key (asymmetric) techniques}
-%
-%\keywords{zero-knowledge proofs, verifiable computation, transformer, low-rank attention, machine learning}
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10002978.10002979</concept_id>
+  <concept_desc>Security and privacy~Cryptography</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10002978.10002979.10002981</concept_id>
+  <concept_desc>Security and privacy~Public key (asymmetric) techniques</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10010147.10010257</concept_id>
+  <concept_desc>Computing methodologies~Machine learning</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Security and privacy~Cryptography}
+\ccsdesc[300]{Security and privacy~Public key (asymmetric) techniques}
+\ccsdesc[300]{Computing methodologies~Machine learning}
+
+\keywords{zero-knowledge proofs, verifiable inference, zk-SNARK, low-rank attention, Freivalds' algorithm}
 
 \maketitle
 
@@ -110,13 +110,16 @@
 \input{sections/protocol}
 \input{sections/security}
 \input{sections/experiments}
+\input{sections/conclusion}
 
 \begin{acks}
-% Acknowledgments go here.
 \end{acks}
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
+
+\section*{Open Science}
+\rev{Anonymized artifacts for review: \url{https://anonymous.4open.science/r/zkdietformer-artifact-D84A/}. Upon acceptance we will release: (i)~the Rust proving circuit (arkworks/\allowbreak BLS12-381, LegoGroth16 with Lasso lookup arguments), (ii)~the Python witness-generation pipeline (PyTorch, HuggingFace Transformers) covering BERT, Nystr\"omformer, Linformer, and SOFT, and (iii)~measurement scripts and the raw logs behind Tables~\ref{tab:master} and~\ref{tab:mlp-costs} and Figure~\ref{fig:bert-vs-nystrom-freivalds}, and the fidelity evaluation of Table~\ref{tab:quantization}. All benchmarks use a fixed pseudorandom seed for reproducibility; this deterministic setup is not deployment-secure (Section~\ref{subsec:threat-model}).}
 
 \appendix
 

@@ -1,0 +1,14 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+\krev{Combining low-rank attention (Nystr\"om, Linformer, or SOFT) with Freivalds verification yields multiplicative constraint savings and longer provable sequences; all three low-rank instances reach the same $n{=}2048$ Freivalds boundary on the Tiny configuration, with Linformer achieving the \rev{lowest prove time, verification time, and proof size} thanks to its simpler factorization.} Setup memory is the dominant bottleneck (cf.\ the OOM boundaries of Table~\ref{tab:master}). Once attention is optimized, MLP\,+\,LayerNorm becomes the next optimization target, contributing comparable per-layer costs (Appendix~\ref{appx:mlp-costs}). \krev{Multi-spec sweeps of Linformer and SOFT across larger configurations are left to future work.}
+
+\sss{Limitations}
+\emph{(i)} CPU-only (Apple M3 Ultra); GPU proving would shift costs.
+\emph{(ii)} Groth16 trusted setup is memory-bound; transparent SNARKs trade this for larger proofs.
+\emph{(iii)} MLP\,+\,LayerNorm sub-circuit contributes comparable per-layer proving costs to attention; its memory usage scales with~$d$.
+\rev{\emph{(iv)} The low-rank approximation introduces a model-accuracy trade-off that is orthogonal to the proving cost studied here; we do not evaluate downstream task accuracy under the quantized low-rank setting.
+\emph{(v)} Our framework targets encoder-style bidirectional attention; extension to causal (decoder) attention with KV-cache is not addressed.
+\emph{(vi)} Linformer's $n$-dependent projection matrices require re-issuing $c_W$ per sequence length.
+\emph{(vii)} Linformer and SOFT use randomly initialized weights; pretrained-checkpoint fidelity is not evaluated.
+\emph{(viii)} Our benchmarked prototype uses the non-hiding Lasso variant and does not yet implement all checks assumed in Section~\ref{sec:security-analysis} (e.g., the range check on segment-average remainders); the overhead of a complete instantiation is unmeasured.
+\emph{(ix)} The Moore--Penrose bounds are calibrated empirically on limited inputs; their real-valued tolerance (up to $0.0625$ per entry for Nystr\"omformer and $0.123$ for SOFT) leaves the prover latitude in choosing $\tilde{A}^{+}$, and inputs whose residual exceeds the bound cannot be proven. Quantifying the worst-case output deviation under adversarial choice is left to future work, and assumption~(v) of Theorem~\ref{thm:security} does not hold for the rank-deficient SOFT benchmark inputs.}

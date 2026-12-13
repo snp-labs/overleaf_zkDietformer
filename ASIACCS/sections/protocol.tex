@@ -57,7 +57,7 @@ Using the verifier's random vector $\rand_n$, we check the relation $\Q = \X \W^
 We verify $\K$ and $\V$ in the same way. Rather than proving the full $n\times d$ matrix product directly, this Freivalds' check reduces verification to computing only the vector-matrix product $\rand_n^{\top}\X \W^Q$, thereby reducing the complexity from $\mathcal{O}(n d^2)$ to $\mathcal{O}(nd + d^2)$. The output projection $\Y'=\Y \W^O$ is verified analogously: we check $\rand_n^{\top}\Y' \stackrel{?}{=} (\rand_n^{\top}\Y)\,\W^O$. \\
 
 \sss{Instance-specific factor products}
-Each instance requires $N_{\mathcal{I}}{-}4$ additional Freivalds checks beyond the four common projection identities (Table~\ref{tab:instance-comparison}). For example, Nystr\"{o}mformer verifies $\Q\widetilde{\K}^{\top}$, $\widetilde{\Q}\widetilde{\K}^{\top}$, $\widetilde{\Q}\K^{\top}$; Linformer verifies $E_i\K$, $F_i\V$, $\Q(E\K)^{\top}$. Each product is checked by multiplying both sides with a random vector of matching dimension:
+Each instance requires $N_{\mathcal{I}}{-}4$ additional Freivalds checks beyond the four common projection identities (\rev{for SOFT, $N_{\text{SOFT}}{-}3$ beyond three, as $\W^K{=}\W^Q$;} Table~\ref{tab:instance-comparison}). For example, Nystr\"{o}mformer verifies $\Q\widetilde{\K}^{\top}$, $\widetilde{\Q}\widetilde{\K}^{\top}$, $\widetilde{\Q}\K^{\top}$; Linformer verifies $E_i\K$, $F_i\V$, $\Q(E\K)^{\top}$. Each product is checked by multiplying both sides with a random vector of matching dimension:
 \[
 \rand_n^{\top}\!\bigl(\Q\widetilde{\K}^{\top}\bigr)
 \stackrel{?}{=}
@@ -65,12 +65,17 @@ Each instance requires $N_{\mathcal{I}}{-}4$ additional Freivalds checks beyond 
 \]
 reducing verification to vector-matrix products without materializing any $n \times n$ matrix in the circuit. \\
 
+\rev{\sss{Softmax and kernel lookups}
+Each factor's non-linearity is enforced via a Lasso lookup argument. For softmax instances (Nystr\"{o}mformer, Linformer), the circuit scales each pre-softmax logit to a lookup-table index via a quotient-remainder decomposition (the 52-bit remainder is split into four limbs, each Lasso range-checked); the looked-up exponential is accumulated into a per-row sum, and each output probability is obtained by an in-circuit division whose 26-bit remainder is again range-checked. For SOFT, the Gaussian kernel value is obtained from a distance-to-index mapping with an analogous remainder decomposition; no row-sum normalization is needed because the kernel entries are used directly.} \\
+
 \sss{Moore--Penrose pseudoinverse}
-For instances employing a pseudoinverse (Nystr\"{o}mformer, SOFT; Table~\ref{tab:instance-comparison}, ``Pseudoinverse'' row), computing $A_\mathcal{I}^{+}$ inside the circuit is inefficient. Instead, the prover supplies $\tilde{A}^{+}$ as a witness, and the circuit verifies the four Moore--Penrose conditions (lines~19--22 of Figure~\ref{fig:relation-nystrom}) as element-wise range checks $\lVert\cdot\rVert_{\max}\leq\varepsilon$, where the tolerance $\varepsilon$ is determined by the iterative procedure (Appendix~\ref{appx:newton-schulz}); the concrete value is specified in Section~\ref{subsec:pseudoinverse} (exact in-circuit computation is negligible: $\mathcal{O}(m^3)$ field operations for $m{=}32$). For Linformer, no pseudoinverse is required and this step is absent.
+For instances employing a pseudoinverse (Nystr\"{o}mformer, SOFT; Table~\ref{tab:instance-comparison}, ``Pseudoinverse'' row), computing $A_\mathcal{I}^{+}$ inside the circuit is inefficient. Instead, the prover supplies $\tilde{A}^{+}$ as a witness, and \rev{the circuit verifies three Moore--Penrose conditions (conditions 1, 3, 4; lines~22--24 of Figure~\ref{fig:relation-nystrom})} as element-wise range checks $\lVert\cdot\rVert_{\max}\leq\varepsilon$, \rev{where the per-condition tolerances are calibrated empirically (Section~\ref{subsec:pseudoinverse}); these checks cost $\mathcal{O}(m^3)$ constraints, negligible for $m{=}32$}. For Linformer, no pseudoinverse is required and this step is absent.
 
 \subsection{Instance Relations}\label{subsec:relations}
 
 Each instance $\mathcal{I}$ defines its circuit relation $\R_\mathcal{I}$ over the public instance $\ins = (\X, \rand, \Y')$ and the witness $\wit = (\comwit_\mathcal{I}, \uncomwit_\mathcal{I})$, where the $\comwit_\mathcal{I}$/$\uncomwit_\mathcal{I}$ partition follows the Commit Classification Principle of Section~\ref{sec:overview}. Every matrix-product identity is expressed as a Freivalds projection, reducing each check to a vector inner product. All projected checks use fixed-point quotient-remainder decompositions with remainders range-checked to $[0, 2^{k_{\mathrm{bits}}})$. The three relations below share a common prefix (Q/K/V projection checks) and a common suffix (output projection check); only the instance-specific middle differs.
+
+\paragraph{Nystr\"{o}mformer.}
 
 \begin{figure}[!t]
 \centering
@@ -103,7 +108,6 @@ Each instance $\mathcal{I}$ defines its circuit relation $\R_\mathcal{I}$ over t
         $\t \tilde{A} = \sfmax\!\left( \widetilde{\Q}\widetilde{\K}^\top / \sqrt{d_k} \right)$ \\
         $\t \tilde{B} = \sfmax\!\left( \widetilde{\Q}\K^\top / \sqrt{d_k} \right)$ \\
         $\t \lVert \tilde{A} \tilde{A}^+ \tilde{A} - \tilde{A} \rVert_{\max} \leq \varepsilon$ \\
-        $\t \lVert \tilde{A}^+ \tilde{A} \tilde{A}^+ - \tilde{A}^+ \rVert_{\max} \leq \varepsilon$ \\
         $\t \lVert (\tilde{A} \tilde{A}^+)^\top - \tilde{A}\tilde{A}^+ \rVert_{\max} \leq \varepsilon$ \\
         $\t \lVert (\tilde{A}^+\tilde{A})^\top - \tilde{A}^+\tilde{A} \rVert_{\max} \leq \varepsilon$ \\
         $\t \rand_m^\top \cdot \tilde{B}\V = \rand_m^\top \cdot \tilde{B} \cdot \V$ \\
@@ -111,11 +115,13 @@ Each instance $\mathcal{I}$ defines its circuit relation $\R_\mathcal{I}$ over t
         $\t \rand_n^\top \cdot \Y = \rand_n^\top \cdot (\tilde{F}\tilde{A}^{+}) \cdot (\tilde{B}\V)$ \\
         $\t \rand_n^\top \cdot \Y' = \rand_n^\top \cdot \Y \cdot \W^O$
 }}
-\caption{Full relation for the Nystr\"{o}mformer instance ($N_{\text{Nys}}{=}14$ Freivalds identities, including 4 pseudoinverse matmul checks implicit in the MP conditions). Lines~6--8 and~26 are the common prefix/suffix; lines~9--25 are Nystr\"{o}mformer-specific.}
+\caption{\rev{Full relation for the Nystr\"{o}mformer instance ($N_{\text{Nys}}{=}14$ Freivalds identities, including 4 pseudoinverse product verifications implicit in the MP conditions, whose products $\tilde{A}\tilde{A}^{+}$, $\tilde{A}^{+}\tilde{A}$ belong to $\comwit$). Lines~8--10 and~28 are the common prefix/suffix; lines~11--27 are Nystr\"{o}mformer-specific.}}
 \label{fig:relation-nystrom}
 \end{figure}
 
-Lines~13--15 verify the three pre-softmax matrix products ($\Q\widetilde{\K}^{\top}$, $\widetilde{\Q}\widetilde{\K}^{\top}$, $\widetilde{\Q}\K^{\top}$) via Freivalds' projections, corresponding to the arguments of the three softmax calls in Algorithm~\ref{alg:nystromAttention} (line~3). Lines~16--18 enforce the softmax evaluations via lookup, and lines~19--22 verify the Moore--Penrose conditions for the pseudoinverse witness $\tilde{A}^{+}$ with element-wise tolerance $\varepsilon$ (Section~\ref{subsec:pseudoinverse}). Lines~23--25 check the three-stage chain assembly $\tilde{B}\V \to \tilde{F}\tilde{A}^{+} \to \Y$. The uncommitted witness $\uncomwit$ contains the landmarks $\widetilde{\Q}, \widetilde{\K}$ and the three pre-softmax logit matrices, all recoverable entry-by-entry from committed data per the Commit Classification Principle (Section~\ref{sec:overview}).
+\rev{Lines~16--18 verify the three pre-softmax matrix products ($\Q\widetilde{\K}^{\top}$, $\widetilde{\Q}\widetilde{\K}^{\top}$, $\widetilde{\Q}\K^{\top}$) via Freivalds' projections, corresponding to the arguments of the three softmax calls in Algorithm~\ref{alg:nystromAttention} (line~3). Lines~19--21 enforce the softmax evaluations via lookup, and lines~22--24 verify the three Moore--Penrose conditions for the pseudoinverse witness $\tilde{A}^{+}$ with element-wise tolerance $\varepsilon$ (Section~\ref{subsec:pseudoinverse}). Lines~25--27 check the three-stage chain assembly $\tilde{B}\V \to \tilde{F}\tilde{A}^{+} \to \Y$.} The uncommitted witness $\uncomwit$ contains the landmarks $\widetilde{\Q}, \widetilde{\K}$ and the three pre-softmax logit matrices, all recoverable entry-by-entry from committed data per the Commit Classification Principle (Section~\ref{sec:overview}).
+
+\paragraph{Linformer.}
 
 \begin{figure}[!t]
 \centering
@@ -145,7 +151,9 @@ Lines~13--15 verify the three pre-softmax matrix products ($\Q\widetilde{\K}^{\t
 \label{fig:relation-linformer}
 \end{figure}
 
-The learned projection matrices $E_i, F_i$ are part of the model weights and are therefore committed in $\comwit$; consequently, the global commitment $c_W$ must be re-issued for each sequence length $n$, since $E_i, F_i \in \mathbb{R}^{k \times n}$ (Table~\ref{tab:instance-comparison}, ``Cross-$n$ binding'' row). The Freivalds challenges use a $k$-dimensional random vector $\rand_k$ for the projection-product checks (lines~8--9). No pseudoinverse is required, so no Moore--Penrose conditions appear. The pre-softmax logit $\Q(E\K)^{\top}$ is placed in $\uncomwit$ because each entry is uniquely determined from the committed lookup index and remainder-limb decomposition.
+The learned projection matrices $E_i, F_i$ are part of the model weights and are \rev{committed with $\W$ in $\widetilde{\cm}_W$ (hence linked to $c_W$ and fixed before $\rand_k$)}; consequently, the global commitment $c_W$ must be re-issued for each sequence length $n$, since $E_i, F_i \in \mathbb{R}^{k \times n}$ (Table~\ref{tab:instance-comparison}, ``Cross-$n$ binding'' row). The Freivalds challenges use a $k$-dimensional random vector $\rand_k$ for the projection-product checks (lines~9--10). The pre-softmax logit $\Q(E\K)^{\top}$ is placed in $\uncomwit$ because each entry is uniquely determined from the committed lookup index and remainder-limb decomposition.
+
+\paragraph{SOFT}
 
 \begin{figure}[!t]
 \centering
@@ -174,7 +182,6 @@ The learned projection matrices $E_i, F_i$ are part of the model weights and are
         $\t\t i{\in}[n],\, j{\in}[m]$ \\
         $\t A_{ij} = \exp\!\bigl({-}\|\tilde{\mathbf{q}}_i - \tilde{\mathbf{q}}_j\|^2 / 2\sigma^2\bigr),\; i,j{\in}[m]$ \\
         $\t \lVert A A^+ A - A \rVert_{\max} \leq \varepsilon$ \\
-        $\t \lVert A^+ A A^+ - A^+ \rVert_{\max} \leq \varepsilon$ \\
         $\t \lVert (A A^+)^\top - A A^+ \rVert_{\max} \leq \varepsilon$ \\
         $\t \lVert (A^+ A)^\top - A^+ A \rVert_{\max} \leq \varepsilon$ \\
         $\t \rand_m^\top \cdot B^{\top}\V = \rand_m^\top \cdot B^{\top} \cdot \V$ \\
@@ -182,15 +189,15 @@ The learned projection matrices $E_i, F_i$ are part of the model weights and are
         $\t \rand_n^\top \cdot \Y = \rand_n^\top \cdot (B A^{+}) \cdot (B^{\top}\V)$ \\
         $\t \rand_n^\top \cdot \Y' = \rand_n^\top \cdot \Y \cdot \W^O$
 }}
-\caption{Full relation for the SOFT instance ($N_{\text{SOFT}}{=}12$ Freivalds identities, including 4 pseudoinverse matmul checks implicit in the MP conditions). Gaussian kernel replaces softmax; $\W^K{=}\W^Q$ eliminates the separate K projection. Landmarks from segment averaging of $\Q$ only.}
+\caption{\rev{Full relation for the SOFT instance ($N_{\text{SOFT}}{=}12$ Freivalds identities, including 4 pseudoinverse product verifications implicit in the MP conditions, whose products $AA^{+}$, $A^{+}A$ belong to $\comwit$). Gaussian kernel replaces softmax; $\W^K{=}\W^Q$ eliminates the separate K projection. Landmarks from segment averaging of $\Q$ only.}}
 \label{fig:relation-soft}
 \end{figure}
 
-Because $\W^K = \W^Q$, the common prefix contains only two projection identities (Q and V, lines~6--7) instead of the three used by Nystr\"{o}mformer and Linformer. The Gaussian kernel (lines~14--15) replaces softmax as the non-linear lookup, and landmarks are derived by segment averaging of $\Q$ alone (lines~8--11). The pseudoinverse is computed via Newton--Raphson with $T{=}20$ iterations (Table~\ref{tab:instance-comparison}, ``Pseudoinverse'' row), and the Moore--Penrose verification (lines~16--19) is identical in structure to the Nystr\"{o}mformer case.
+Because $\W^K = \W^Q$, the common prefix contains only two projection identities (Q and V, \rev{lines~7--8}) instead of the three used by Nystr\"{o}mformer and Linformer. The Gaussian kernel (\rev{lines~15--17}) replaces softmax as the non-linear lookup, and landmarks are derived by segment averaging of $\Q$ alone (\rev{lines~9--12}). The pseudoinverse is computed via Newton--Raphson with $T{=}20$ iterations (Table~\ref{tab:instance-comparison}, ``Pseudoinverse'' row), and \rev{the Moore--Penrose verification (lines~18--20) is identical in structure to the Nystr\"{o}mformer case.}
 
 \begin{table}[!t]
 \centering
-\caption{Summary of the three supported low-rank attention instances. $N_{\mathcal{I}}$ counts all Freivalds-projected identities including Q/K/V and output projection checks as well as the pseudoinverse verification matmuls (4 per pseudoinverse, verifying the intermediate products used in the MP element-wise checks).}
+\caption{Summary of the three supported low-rank attention instances. \rev{$N_{\mathcal{I}}$ counts all Freivalds-projected identities including Q/K/V and output projection checks as well as the pseudoinverse verification matmuls (4 per pseudoinverse, verifying the intermediate products used in the MP element-wise checks).}}
 \label{tab:instance-comparison}
 \resizebox{\columnwidth}{!}{%
 \footnotesize
@@ -216,9 +223,9 @@ MP conditions
   & 0
   & 3 (cond.\ 1,3,4; $\varepsilon$-tol.) \\[2pt]
 Freivalds ($N_{\mathcal{I}}$)
-  & 14
+  & \rev{14}
   & 8
-  & 12 \\[2pt]
+  & \rev{12} \\[2pt]
 Cross-$n$ binding
   & Yes
   & No ($E_i,F_i$ are $k{\times}n$)
